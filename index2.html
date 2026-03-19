@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Registro de Seminario</title>
+  <style>
+    :root{
+      --bg:#f6f8fa;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --primary:#1B396A; /* Azul TecNM */
+      --primary-dark:#132848; /* Derivado para hover/gradiente */
+      --ok:#16a34a;
+      --error:#dc2626;
+      --border:#e5e7eb;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans", "Helvetica Neue", sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      line-height:1.4;
+    }
+
+    /* ===== Encabezado con logos (página) ===== */
+    header{
+      position: relative;
+      background:linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color:#fff;
+      padding:92px 16px 28px; /* espacio para los logos */
+      text-align:center;
+    }
+    .brand-left{
+      position:absolute; top:12px; left:16px; z-index:2;
+    }
+    .brand-left img{
+      height:48px; width:auto; display:block; object-fit:contain;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,.25));
+    }
+    .brand-center{
+      position:absolute; top:6px; left:0; right:0; z-index:1;
+      display:flex; justify-content:center; pointer-events:none;
+    }
+    .brand-center img{
+      height:72px; width:auto; display:block; object-fit:contain;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,.25));
+    }
+    header h1{margin:8px 0 6px; font-size:1.8rem; font-weight:800}
+    header p{margin:0; opacity:.95}
+    @media (max-width:600px){
+      .brand-left img{ height:40px; }
+      .brand-center img{ height:62px; }
+      header{ padding-top:86px; }
+    }
+
+    .container{ max-width:960px; margin:24px auto 60px; padding:0 16px; }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:18px;
+      box-shadow:0 2px 12px rgba(0,0,0,.04);
+    }
+
+    .steps{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; font-size:.95rem; }
+    .steps .step{
+      padding:8px 12px; border-radius:999px; border:1px solid var(--border);
+      background:#fff; color:#6b7280;
+    }
+    .steps .step.active{
+      background:rgba(27,57,106,.10);
+      border-color:rgba(27,57,106,.35);
+      color:var(--primary-dark);
+      font-weight:600;
+    }
+
+    fieldset{ border:none; padding:0; margin:14px 0 2px; }
+    legend{ font-weight:700; margin-bottom:8px; font-size:1.05rem; }
+    .grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    @media (max-width:720px){ .grid{ grid-template-columns:1fr; } }
+
+    label{ display:block; font-size:.9rem; color:#6b7280; margin-bottom:6px; }
+    input[type="text"], input[type="date"], input[type="time"], select{
+      width:100%; padding:12px; border:1px solid var(--border); border-radius:10px;
+      font-size:1rem; background:#fff; outline:none; transition:border .15s, box-shadow .15s;
+    }
+    input[type="text"]:focus, select:focus{
+      border-color:var(--primary); box-shadow:0 0 0 3px rgba(27,57,106,.12);
+    }
+
+    .hidden{ display:none !important; }
+
+    .radio-list{ display:grid; gap:10px; }
+    .radio-item{
+      display:flex; align-items:center; gap:10px; padding:10px 12px;
+      border:1px solid var(--border); border-radius:10px; background:#fff; cursor:pointer;
+    }
+    .radio-item input{ accent-color:var(--primary); }
+
+    .row-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:14px; }
+    button{
+      appearance:none; border:none; background:var(--primary); color:#fff;
+      padding:12px 16px; border-radius:10px; font-size:1rem; cursor:pointer;
+      transition:transform .05s, background .15s, opacity .15s;
+    }
+    button:hover{ background:var(--primary-dark); }
+    button:active{ transform:translateY(1px); }
+    button[disabled]{ opacity:.6; cursor:not-allowed; }
+
+    .error{ color:#dc2626; font-size:.9rem; margin-top:8px; }
+    .success{ border-left:4px solid var(--ok); background:#ecfdf5; padding:12px; border-radius:10px; margin-top:16px; }
+    .summary{ margin-top:16px; border:1px solid var(--border); border-radius:10px; padding:12px; background:#fff; }
+    .summary dt{ font-weight:700; } .summary dd{ margin:0 0 8px 0; }
+
+    /* ===== Overlay de Login (bloquea la UI hasta autenticación) ===== */
+    #loginOverlay{
+      position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+      background:rgba(0,0,0,.45); z-index:9999; padding:16px;
+    }
+    #loginBox{
+      background:#fff; border:1px solid var(--border); border-radius:12px;
+      width:min(420px, 92%); padding:16px; box-shadow:0 10px 28px rgba(0,0,0,.18);
+    }
+    #loginBox h2{ margin:0 0 10px; font-size:1.2rem; }
+    #loginBox .grid{ display:grid; gap:10px; }
+    #loginBox .row-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:8px; }
+    #loginError{ color:var(--error); font-size:.9rem; margin-top:8px; }
+  </style>
+</head>
+<body>
+  <!-- Overlay de Login: bloquea la UI hasta iniciar sesión -->
+  <div id="loginOverlay" aria-modal="true" role="dialog" aria-labelledby="loginTitle">
+    <div id="loginBox">
+      <h2 id="loginTitle">Iniciar sesión</h2>
+      <div class="grid">
+        <div>
+          <label for="loginUser">Usuario o correo</label>
+          <input type="email" id="loginUser" placeholder="usuario@dominio" autocomplete="username">
+        </div>
+        <div>
+          <label for="loginPass">Contraseña</label>
+          <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+        </div>
+      </div>
+      <div id="loginError" class="hidden"></div>
+      <div class="row-actions" style="margin-top:10px;">
+        <button id="btnDoLogin" type="button">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <!-- Esquina superior izquierda: TecNM (JPG) -->
+    <div class="brand-left">
+      <img src="tecnm.jpg" alt="Logo TecNM" />
+    </div>
+    <!-- Centro superior: Escudo ITV (PNG) -->
+    <div class="brand-center">
+      <img src="itv.png" alt="Escudo ITV" />
+    </div>
+    <h1>Registro de Seminario</h1>
+    <p>Captura paso a paso los datos del estudiante y su evaluación</p>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="steps" aria-hidden="true">
+        <div class="step step-1 active">Paso 1: Datos básicos</div>
+        <div class="step step-2">Paso 2: Seminario</div>
+        <!-- Paso 3 removido -->
+      </div>
+
+      <form id="formSeminario" novalidate>
+        <!-- PASO 1 -->
+        <fieldset aria-describedby="ayudaPaso1">
+          <legend>1) Datos básicos</legend>
+          <div class="grid">
+            <div>
+              <label for="nombre">Nombre del estudiante</label>
+              <input type="text" id="nombre" name="nombre" placeholder="Ej. Juan Pérez" list="listaEvaluados" autocomplete="name" required />
+              <datalist id="listaEvaluados"></datalist>
+            </div>
+            <div>
+              <label for="titulo">Título del proyecto</label>
+              <input type="text" id="titulo" name="titulo" placeholder="Ej. Modelado de datos..." required />
+            </div>
+            <div>
+              <label for="programa">Programa</label>
+              <select id="programa" name="programa" required>
+                <option value="" selected disabled>Selecciona una opción</option>
+                <option value="maestria">Maestría</option>
+                <option value="doctorado">Doctorado</option>
+              </select>
+            </div>
+            <!-- NUEVO: Fecha y Hora programadas (juntas) -->
+            <div>
+              <label for="fecha">Fecha y hora programadas</label>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <input type="date" id="fecha" name="fecha" placeholder="YYYY-MM-DD" style="flex:0 0 50%">
+                <input type="time" id="hora"  name="hora"  placeholder="HH:MM"      style="flex:0 0 50%">
+              </div>
+            </div>
+          </div>
+          <p id="ayudaPaso1" class="hint">Completa estos tres campos. Luego aparecerán las opciones de seminario.</p>
+          <div id="errPaso1" class="error hidden" role="alert" aria-live="polite"></div>
+        </fieldset>
+
+        <!-- PASO 2 -->
+        <fieldset id="fsSeminario" class="hidden" aria-describedby="ayudaPaso2">
+          <legend>2) Selección de seminario</legend>
+          <div id="listaRadios" class="radio-list" role="radiogroup" aria-label="Tipo de seminario"></div>
+          <p id="ayudaPaso2" class="hint">
+            Para <strong>Maestría</strong>: Protocolo o Culminación.
+            <br>
+            Para <strong>Doctorado</strong>: Protocolo, Primer avance, Segundo avance y Culminación.
+          </p>
+          <div id="errPaso2" class="error hidden" role="alert" aria-live="polite"></div>
+        </fieldset>
+
+        <div class="row-actions">
+          <button type="submit" id="btnEnviar" disabled>Enviar</button>
+        </div>
+      </form>
+
+      <div id="exito" class="success hidden" role="status" aria-live="polite">
+        Datos guardados correctamente. Se descargó tu archivo.
+        <button id="btnDescargarOtraVez" style="margin-left:8px;">Descargar Excel otra vez</button>
+      </div>
+
+      <dl id="resumen" class="summary hidden" aria-live="polite"></dl>
+    </section>
+  </main>
+
+  <!-- Librerías para generar Excel con estilo e incrustar imágenes -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+
+  <script>
+  /* ==================== JS PRINCIPAL ==================== */
+
+  // Gestiona estado de autenticación local (token ficticio de backend).
+  const AUTH = { token: null, user: null, get ok(){ return !!this.token && !!this.user; } };
+
+  // Selectores utilitarios para acelerar búsquedas en el DOM.
+  const $  = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+  // Referencias a elementos del formulario de captura.
+  const nombre   = $('#nombre'),
+        titulo   = $('#titulo'),
+        programa = $('#programa'),
+        fecha    = $('#fecha'),
+        hora     = $('#hora');
+
+  // Elementos de paso 2 y feedback de UI.
+  const fsSeminario = $('#fsSeminario'),
+        listaRadios = $('#listaRadios'),
+        btnEnviar   = $('#btnEnviar'),
+        btnDescargarOtraVez = $('#btnDescargarOtraVez'),
+        errPaso1    = $('#errPaso1'),
+        errPaso2    = $('#errPaso2'),
+        exito       = $('#exito'),
+        resumen     = $('#resumen'),
+        step1       = $('.step-1'),
+        step2       = $('.step-2');
+
+  // Cambia visualmente el “paso activo” en la cabecera.
+  function setSteps(i){ [step1,step2].forEach((el,idx)=> el.classList.toggle('active', idx===i)); }
+
+  // Limpia mensajes de error en pantalla.
+  function limpiarErrores(){ [errPaso1,errPaso2].forEach(e=>{e.textContent=''; e.classList.add('hidden');}); }
+
+  // Valida que un string no esté vacío (con longitud mínima opcional).
+  const isNonEmpty = (v,min=1)=> String(v ?? '').trim().length>=min;
+
+  // Elementos de login modal (overlay).
+  const loginOverlay = $('#loginOverlay'),
+        loginUser = $('#loginUser'),
+        loginPass = $('#loginPass'),
+        btnDoLogin = $('#btnDoLogin'),
+        loginError = $('#loginError');
+
+  // Realiza la llamada al backend de login y retorna el objeto de sesión.
+  async function doLogin(user, pass){
+    const res = await fetch('http://127.0.0.1:5000/api/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ role:'profesor', username:user, password:pass })
+    });
+    const data = await res.json();
+    if(!data.ok || !data.token){ throw new Error('No fue posible iniciar sesión.'); }
+    return data;
+  }
+  function showLogin(){ loginOverlay.classList.remove('hidden'); }
+  function hideLogin(){ loginOverlay.classList.add('hidden'); }
+
+  // Controla el intento de inicio de sesión (validación mínima de inputs).
+  btnDoLogin.addEventListener('click', async ()=>{
+    loginError.textContent=''; loginError.classList.add('hidden');
+    const user = loginUser.value.trim();
+    const pass = loginPass.value.trim();
+    if(!isNonEmpty(user,3) || !isNonEmpty(pass,3)){
+      loginError.textContent = 'Completa usuario y contraseña.';
+      loginError.classList.remove('hidden');
+      return;
+    }
+    btnDoLogin.disabled = true;
+    try{
+      const data = await doLogin(user, pass);
+      AUTH.token = data.token; AUTH.user = data.user;
+      hideLogin();
+      await cargarEvaluados();
+    }catch(e){
+      loginError.textContent = e.message; loginError.classList.remove('hidden');
+    }finally{
+      btnDoLogin.disabled = false;
+    }
+  });
+
+  // Valida que nombre, título y programa estén correctos antes de pasar al paso 2.
+  function validarPaso1(){
+    const okN=isNonEmpty(nombre.value,2),
+          okT=isNonEmpty(titulo.value,3),
+          okP=!!programa.value;
+    if(!okN || !okT || !okP){
+      const msg=[];
+      if(!okN) msg.push('• El nombre del estudiante es requerido.');
+      if(!okT) msg.push('• El título del proyecto es requerido.');
+      if(!okP) msg.push('• Selecciona el programa.');
+      errPaso1.innerHTML=msg.join('<br>'); errPaso1.classList.remove('hidden'); return false;
+    }
+    errPaso1.classList.add('hidden'); return true;
+  }
+
+  // Muestra/oculta el segundo paso según la validación del primero.
+  function togglePaso2(){
+    if(validarPaso1()){
+      fsSeminario.classList.remove('hidden'); setSteps(1); poblarRadios(programa.value);
+    } else {
+      fsSeminario.classList.add('hidden'); btnEnviar.disabled=true;
+      listaRadios.innerHTML=''; setSteps(0);
+    }
+  }
+
+  // Llena dinámicamente las opciones de seminario según el programa elegido.
+  function poblarRadios(tipo){
+    listaRadios.innerHTML='';
+    const mae=[{value:'protocolo',label:'Protocolo'},{value:'culminacion',label:'Culminación'}];
+    const doc=[{value:'protocolo',label:'Protocolo'},{value:'primer_avance',label:'Primer avance'},{value:'segundo_avance',label:'Segundo avance'},{value:'culminacion',label:'Culminación'}];
+    (tipo==='maestria'?mae:doc).forEach(opt=>{
+      const id=`sem_${opt.value}`;
+      const l=document.createElement('label'); l.className='radio-item'; l.setAttribute('for',id);
+      const i=document.createElement('input'); i.type='radio'; i.name='seminario'; i.id=id; i.value=opt.value; i.required=true;
+      const s=document.createElement('span'); s.textContent=opt.label;
+      l.append(i,s); listaRadios.appendChild(l);
+      i.addEventListener('change',()=>{ errPaso2.classList.add('hidden'); btnEnviar.disabled=false; setSteps(1); });
+    });
+    btnEnviar.disabled=true; setSteps(1);
+  }
+
+  // Genera un sello de fecha-hora para nombrar archivos de descarga.
+  function fechaStamp(){
+    const d=new Date(), pad=n=>String(n).padStart(2,'0');
+    return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  }
+
+  /* ===== Utilidades de exportación a Excel (ExcelJS) y CSV ===== */
+
+  // Paleta de colores utilizada en el Excel exportado.
+  const BLUE_DARK = 'FF1B396A'; // #1B396A (encabezado y bordes)
+  const BLUE_ROW_1 = 'FFE6EEF8'; // banda clara 1
+  const BLUE_ROW_2 = 'FFD3DDF2'; // banda clara 2
+  const BORDER_CLR = BLUE_DARK;
+
+  // Calcula anchos óptimos de columnas para la tabla vertical Campo/Valor.
+  function ajustarAnchosVertical(ws, pares){
+    const maxCampo = Math.max(...pares.map(([c]) => String(c).length), 'Campo'.length);
+    const maxValor = Math.max(...pares.map(([,v]) => String(v ?? '').length), 'Valor'.length);
+    ws.getColumn(1).width = Math.min(60, Math.max(18, Math.ceil(maxCampo*1.15)+6));
+    ws.getColumn(2).width = Math.min(75, Math.max(20, Math.ceil(maxValor*1.05)+8));
+  }
+
+  // Aplica estilos al encabezado y filas alternas para la tabla vertical.
+  function estilizarTablaVertical(ws, rowHead, rowEnd){
+    ['A','B'].forEach(col => {
+      const cell = ws.getCell(`${col}${rowHead}`);
+      cell.fill = { type:'pattern', pattern:'solid', fgColor:{argb:BLUE_DARK} };
+      cell.font = { bold:true, color:{argb:'FFFFFFFF'} };
+      cell.alignment = { vertical:'middle', horizontal:'center', wrapText:true };
+      cell.border = {
+        top:{style:'thin', color:{argb:BORDER_CLR}},
+        left:{style:'thin', color:{argb:BORDER_CLR}},
+        bottom:{style:'thin', color:{argb:BORDER_CLR}},
+        right:{style:'thin', color:{argb:BORDER_CLR}}
+      };
+    });
+    for(let r=rowHead+1; r<=rowEnd; r++){
+      const useBand1 = ((r-(rowHead+1)) % 2 === 0);
+      ['A','B'].forEach(col => {
+        const cell = ws.getCell(`${col}${r}`);
+        cell.fill = { type:'pattern', pattern:'solid', fgColor:{argb: useBand1 ? BLUE_ROW_1 : BLUE_ROW_2 } };
+        cell.border = {
+          top:{style:'thin', color:{argb:BORDER_CLR}},
+          left:{style:'thin', color:{argb:BORDER_CLR}},
+          bottom:{style:'thin', color:{argb:BORDER_CLR}},
+          right:{style:'thin', color:{argb:BORDER_CLR}}
+        };
+        cell.alignment = {
+          vertical:'middle',
+          horizontal: col==='A' ? 'left' : 'center',
+          wrapText:true
+        };
+      });
+    }
+  }
+
+  // Lee una imagen local (JPG/PNG) como base64 para incrustarla en el Excel.
+  async function loadImageBase64(url){
+    const res = await fetch(url); // requiere servidor http(s)
+    const blob = await res.blob();
+    const dataUrl = await new Promise((resolve)=>{
+      const fr = new FileReader();
+      fr.onload = ()=> resolve(fr.result);
+      fr.readAsDataURL(blob);
+    });
+    const base64 = String(dataUrl).split(',')[1];
+    const mime = blob.type || '';
+    const extension = mime.includes('jpeg') ? 'jpeg' : (mime.includes('png') ? 'png' : 'png');
+    return { base64, extension };
+  }
+
+  // Genera el Excel con estructura Campo/Valor, logos y estilos corporativos.
+  async function descargarExcelEstilizado(fila){
+    if (!window.ExcelJS || !window.saveAs) return false;
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'TecNM - Registro de Seminario';
+    wb.created = new Date();
+
+    // Congelar hasta la fila del encabezado (fila 4). Reservamos 1–3 para título y logos.
+    const ws = wb.addWorksheet('Respuestas', { views:[{ state:'frozen', ySplit:4 }] });
+
+    // Título de la hoja (combinado en A1:F1) con fecha/hora local MX.
+    const fechaMx = new Date().toLocaleString('es-MX', { dateStyle:'medium', timeStyle:'short' });
+    const tituloExcel = `Registro de Seminario – ${fila['Programa']} – ${fechaMx}`;
+    ws.mergeCells('A1:F1');
+    const cTitle = ws.getCell('A1');
+    cTitle.value = tituloExcel;
+    cTitle.alignment = { horizontal:'center', vertical:'middle' };
+    cTitle.font = { name:'Calibri', size:16, bold:true, color:{ argb: BLUE_DARK } };
+    cTitle.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FFFFFFFF' } };
+    ws.getRow(1).height = 28;
+
+    // Filas 2 y 3 reservadas para logos institucionales.
+    ws.addRow([]); // row 2
+    ws.addRow([]); // row 3
+
+    // Encabezado de la tabla vertical (Campo/Valor) en fila 4.
+    const ROW_HEAD = 4;
+    ws.getCell(`A${ROW_HEAD}`).value = 'Campo';
+    ws.getCell(`B${ROW_HEAD}`).value = 'Valor';
+
+    // Inserta pares Campo/Valor a partir de la fila 5.
+    const headers = Object.keys(fila);
+    const values  = headers.map(h => fila[h]);
+    const pares   = headers.map((h, i) => [h, values[i]]);
+    let r = ROW_HEAD + 1;
+    pares.forEach(([campo, valor]) => {
+      ws.getCell(`A${r}`).value = String(campo);
+      ws.getCell(`B${r}`).value = valor;
+      r++;
+    });
+    const ROW_END = r - 1;
+
+    // Agrega autofiltro en la cabecera y aplica estilos.
+    ws.autoFilter = { from:{row:ROW_HEAD, column:1}, to:{row:ROW_HEAD, column:2} };
+    ajustarAnchosVertical(ws, pares);
+    estilizarTablaVertical(ws, ROW_HEAD, ROW_END);
+
+    // Intenta incrustar los logos (si están disponibles).
+    try{
+      const tec = await loadImageBase64('tecnm.jpg'); // TecNM JPG
+      const tecId = wb.addImage({ base64: tec.base64, extension: tec.extension });
+      ws.addImage(tecId, 'A2:B3'); // esquina superior izquierda
+    }catch(e){ console.warn('No se pudo cargar tecnm.jpg', e); }
+    try{
+      const itv = await loadImageBase64('itv.png'); // ITV PNG
+      const itvId = wb.addImage({ base64: itv.base64, extension: itv.extension });
+      ws.addImage(itvId, 'D2:E3'); // centrado arriba
+    }catch(e){ console.warn('No se pudo cargar itv.png', e); }
+
+    // Descarga el archivo Excel; si falla, el caller usa fallback CSV.
+    try{
+      const buf = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      saveAs(blob, `evaluacion_seminario_${fechaStamp()}.xlsx`);
+      return true;
+    }catch(e){
+      console.error('Error al generar Excel:', e);
+      return false;
+    }
+  }
+
+  // Descarga alternativa como CSV con escape para evitar inyección de fórmulas.
+  function descargarCSV(fila){
+    const headers = Object.keys(fila);
+    const values  = headers.map(k => fila[k]);
+    const esc = v => {
+      let s = String(v ?? '');
+      if (/^[=+\-@]/.test(s)) s = "'" + s; // evita inyección CSV
+      return `"${s.replace(/"/g,'""')}"`;
+    };
+    const csv = headers.map(esc).join(',') + '\n' + values.map(esc).join(',');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    saveAs(blob, `evaluacion_seminario_${fechaStamp()}.csv`);
+  }
+
+  // Guarda la última fila capturada para permitir re-descarga sin reingreso.
+  let ultimaFila = null;
+
+  // Eventos de validación entre pasos de captura.
+  nombre  .addEventListener('input',  togglePaso2);
+  titulo  .addEventListener('input',  togglePaso2);
+  programa.addEventListener('change', togglePaso2);
+
+  // Manejo del envío del formulario principal (sin preguntas).
+  document.getElementById('formSeminario').addEventListener('submit', async (e)=>{
+    e.preventDefault(); limpiarErrores();
+
+    const ok  = validarPaso1();
+    const sel = $('input[name="seminario"]:checked');
+    if(!ok) return;
+    if(!sel){
+      errPaso2.textContent='Selecciona un tipo de seminario.';
+      errPaso2.classList.remove('hidden');
+      btnEnviar.disabled=true;
+      return;
+    }
+
+    // Mapea valores de UI a una “fila” exportable y amigable para lectura humana.
+    const mapa = { protocolo:'Protocolo', primer_avance:'Primer avance', segundo_avance:'Segundo avance', culminacion:'Culminación' };
+    const fila = {
+      'Nombre del estudiante': nombre.value.trim(),
+      'Título del proyecto':   titulo.value.trim(),
+      'Programa':              programa.value === 'maestria' ? 'Maestría' : 'Doctorado',
+      'Tipo de seminario':     mapa[sel.value] ?? sel.value,
+    };
+    ultimaFila = fila;
+
+    // Lee fecha/hora desde inputs; si están vacíos, se omiten y el backend usará defaults.
+    const fechaVal = (fecha.value || '').trim();  // 'YYYY-MM-DD'
+    const horaVal  = (hora.value  || '').trim();  // 'HH:MM'
+
+    // Envía alta del evaluado a la API; el servidor normaliza fecha/hora.
+    try {
+      await fetch("http://127.0.0.1:5000/api/evaluado", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre:   fila['Nombre del estudiante'],
+          proyecto: fila['Título del proyecto'],
+          programa: fila['Programa'],
+          seminario: fila['Tipo de seminario'],
+          // Se envían solo si el usuario capturó valores válidos
+          fecha: fechaVal || undefined,
+          hora:  horaVal  || undefined
+        })
+      });
+      console.log("Evaluado guardado en la base de datos");
+    } catch(error) {
+      console.error("Error enviando al servidor:", error);
+      alert("No fue posible guardar en la base de datos.");
+      return;
+    }
+
+    // Muestra resumen breve de los datos capturados para confirmación visual.
+    resumen.innerHTML = `
+      <dt>Nombre del estudiante</dt><dd>${fila['Nombre del estudiante']}</dd>
+      <dt>Título del proyecto</dt><dd>${fila['Título del proyecto']}</dd>
+      <dt>Programa</dt><dd>${fila['Programa']}</dd>
+      <dt>Tipo de seminario</dt><dd>${fila['Tipo de seminario']}</dd>
+    `;
+    exito.classList.remove('hidden');
+    resumen.classList.remove('hidden');
+    resumen.scrollIntoView({behavior:'smooth'});
+
+    // Ejecuta exportación a Excel; si falla, usa CSV de respaldo.
+    try{
+      const okXlsx = await descargarExcelEstilizado(fila);
+      if(!okXlsx){ descargarCSV(fila); }
+    }catch(e){
+      console.warn('Error exportando XLSX, usando CSV:', e);
+      descargarCSV(fila);
+    }
+  });
+
+  // Permite volver a descargar el archivo sin recapturar datos.
+  btnDescargarOtraVez.addEventListener('click', async ()=>{
+    if(!ultimaFila) return;
+    const okXlsx = await descargarExcelEstilizado(ultimaFila);
+    if(!okXlsx){ descargarCSV(ultimaFila); }
+  });
+
+  // Carga nombres al datalist tras login (consulta /api/evaluados).
+  async function cargarEvaluados(){
+    try{
+      const response = await fetch("http://127.0.0.1:5000/api/evaluados");
+      const evaluados = await response.json();
+      const lista = document.getElementById("listaEvaluados");
+      lista.innerHTML = "";
+      evaluados.forEach(e => {
+        if(!e.nombre) return;
+        const option = document.createElement("option");
+        option.value = e.nombre;
+        lista.appendChild(option);
+      });
+    }catch(error){
+      console.error("Error cargando evaluados:", error);
+    }
+  }
+
+  // Muestra overlay de login al cargar la página.
+  document.addEventListener("DOMContentLoaded", showLogin);
+
+  // Ajusta estado inicial de la interfaz (habilita/oculta el Paso 2).
+  togglePaso2();
+  </script>
+</body>
+</html>
